@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+anthropic
+tavily-python
+python-pptx
+python-dotenv
+pydantic

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Agentic Revolution</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .sn-green { color: #00C805; }
+    .bg-sn-green { background-color: #00C805; }
+    .bg-sn-dark { background-color: #0D1F35; }
+    .bg-sn-blue { background-color: #003865; }
+    .border-sn-green { border-color: #00C805; }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0,200,5,0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(0,200,5,0); }
+    }
+    .pulse-green { animation: pulse-border 2s ease-in-out infinite; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeInUp 0.5s ease forwards; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 1s linear infinite; }
+
+    .step-dot.active { background-color: #00C805; }
+    .step-dot.done   { background-color: #003865; }
+    .step-dot        { background-color: #2a3a4a; }
+
+    .use-case-card:hover { transform: translateY(-2px); transition: transform 0.2s ease; }
+
+    .badge-0  { background: #00B4D8; }
+    .badge-1  { background: #F7851E; }
+    .badge-2  { background: #7C3AED; }
+    .badge-3  { background: #009604; }
+    .badge-4  { background: #E53935; }
+    .badge-5  { background: #1E88E5; }
+
+    .gradient-header {
+      background: linear-gradient(135deg, #0D1F35 0%, #003865 60%, #004a80 100%);
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0D1F35; }
+    ::-webkit-scrollbar-thumb { background: #003865; border-radius: 3px; }
+  </style>
+</head>
+
+<body class="bg-gray-950 text-gray-100 min-h-screen" x-data="app()">
+
+  <!-- ── Header ────────────────────────────────────────────────────────── -->
+  <header class="gradient-header border-b border-gray-800 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-8 bg-sn-green rounded-full"></div>
+        <div>
+          <h1 class="text-lg font-bold text-white leading-tight">The Agentic Revolution</h1>
+          <p class="text-xs text-gray-400 leading-tight">ServiceNow AI Opportunity Intelligence</p>
+        </div>
+      </div>
+      <div class="text-xs text-gray-500 font-medium tracking-widest uppercase">ServiceNow Sales</div>
+    </div>
+  </header>
+
+  <!-- ── Hero / Input ──────────────────────────────────────────────────── -->
+  <section class="max-w-3xl mx-auto px-6 pt-16 pb-10 text-center">
+    <div class="inline-block bg-sn-green text-black text-xs font-bold px-3 py-1 rounded-full mb-5 tracking-widest uppercase">
+      AI-Powered Pipeline Intelligence
+    </div>
+    <h2 class="text-4xl md:text-5xl font-extrabold text-white mb-4 leading-tight">
+      Find the deal hiding<br/>in plain sight.
+    </h2>
+    <p class="text-gray-400 text-lg mb-10">
+      Enter a company name. We'll research it and surface AI use cases your team can take to market — ready to download as a deck.
+    </p>
+
+    <!-- Input form -->
+    <form @submit.prevent="generate()" class="flex gap-3 max-w-xl mx-auto">
+      <input
+        type="text"
+        x-model="company"
+        placeholder="e.g. JPMorgan Chase, Walmart, Delta Air Lines..."
+        class="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-5 py-4 text-white placeholder-gray-500
+               focus:outline-none focus:border-sn-green focus:ring-1 focus:ring-green-500 text-base transition"
+        :disabled="loading"
+        autofocus
+      />
+      <button
+        type="submit"
+        :disabled="loading || !company.trim()"
+        class="bg-sn-green text-black font-bold px-6 py-4 rounded-xl hover:opacity-90 transition
+               disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap text-base"
+        :class="{ 'pulse-green': !loading && company.trim() }"
+      >
+        <span x-show="!loading">Analyze</span>
+        <span x-show="loading" class="flex items-center gap-2">
+          <svg class="spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+          </svg>
+          Working...
+        </span>
+      </button>
+    </form>
+  </section>
+
+  <!-- ── Loading Steps ─────────────────────────────────────────────────── -->
+  <section x-show="loading" x-cloak class="max-w-xl mx-auto px-6 pb-12">
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+      <p class="text-center text-gray-400 text-sm mb-6 font-medium uppercase tracking-widest">Researching <span class="sn-green" x-text="company"></span></p>
+      <div class="space-y-4">
+        <template x-for="(step, i) in steps" :key="i">
+          <div class="flex items-center gap-4">
+            <div class="w-3 h-3 rounded-full flex-shrink-0 transition-all duration-500"
+                 :class="i < currentStep ? 'bg-green-600' : i === currentStep ? 'bg-sn-green' : 'bg-gray-700'"></div>
+            <span class="text-sm transition-all duration-300"
+                  :class="i < currentStep ? 'text-gray-500 line-through' : i === currentStep ? 'text-white font-semibold' : 'text-gray-600'"
+                  x-text="step"></span>
+            <span x-show="i === currentStep" class="ml-auto">
+              <svg class="spin w-4 h-4 text-green-400" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+              </svg>
+            </span>
+            <span x-show="i < currentStep" class="ml-auto sn-green text-sm">✓</span>
+          </div>
+        </template>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Error ──────────────────────────────────────────────────────────── -->
+  <section x-show="error" x-cloak class="max-w-2xl mx-auto px-6 pb-8">
+    <div class="bg-red-950 border border-red-800 text-red-300 rounded-xl p-5 text-sm" x-text="error"></div>
+  </section>
+
+  <!-- ── Results ────────────────────────────────────────────────────────── -->
+  <section x-show="result" x-cloak class="max-w-6xl mx-auto px-6 pb-20">
+
+    <!-- Company header + download -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 fade-in-up">
+      <div>
+        <p class="text-xs text-gray-500 uppercase tracking-widest mb-1">Opportunity Assessment</p>
+        <h3 class="text-3xl font-extrabold text-white" x-text="result?.company_name"></h3>
+        <p class="text-gray-400 mt-2 max-w-2xl text-sm leading-relaxed" x-text="result?.company_overview"></p>
+      </div>
+      <button
+        @click="download()"
+        class="flex items-center gap-2 bg-sn-green text-black font-bold px-6 py-3 rounded-xl hover:opacity-90 transition whitespace-nowrap flex-shrink-0"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        Download Deck (.pptx)
+      </button>
+    </div>
+
+    <!-- Key Facts -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-10 fade-in-up">
+      <template x-for="(fact, i) in result?.key_facts" :key="i">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 text-sm text-gray-300 leading-snug">
+          <div class="w-1 h-4 bg-sn-green rounded-full mb-2"></div>
+          <span x-text="fact"></span>
+        </div>
+      </template>
+    </div>
+
+    <!-- Use Case Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <template x-for="(uc, i) in result?.use_cases" :key="i">
+        <div class="use-case-card bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden fade-in-up cursor-pointer"
+             @click="toggleCard(i)">
+
+          <!-- Card header -->
+          <div class="flex items-start gap-4 p-5 pb-4">
+            <div class="w-9 h-9 rounded-lg flex-shrink-0 flex items-center justify-center text-white font-bold text-sm"
+                 :class="'badge-' + (i % 6)"
+                 x-text="i + 1"></div>
+            <div class="flex-1 min-w-0">
+              <h4 class="text-white font-bold text-base leading-snug" x-text="uc.title"></h4>
+              <span class="inline-block mt-1 text-white text-xs font-semibold px-2 py-0.5 rounded"
+                    :class="'badge-' + (i % 6)"
+                    x-text="uc.ai_capability"></span>
+            </div>
+            <svg class="w-4 h-4 text-gray-600 flex-shrink-0 mt-1 transition-transform duration-200"
+                 :class="{ 'rotate-180': expandedCards.includes(i) }"
+                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </div>
+
+          <!-- Collapsed preview -->
+          <div x-show="!expandedCards.includes(i)" class="px-5 pb-5">
+            <ul class="space-y-1">
+              <template x-for="b in (Array.isArray(uc.business_challenge) ? uc.business_challenge : [uc.business_challenge]).slice(0,2)" :key="b">
+                <li class="text-gray-400 text-sm flex gap-2"><span class="text-green-500 flex-shrink-0">▸</span><span x-text="b"></span></li>
+              </template>
+            </ul>
+          </div>
+
+          <!-- Expanded detail -->
+          <div x-show="expandedCards.includes(i)" class="border-t border-gray-800">
+            <div class="grid grid-cols-1 divide-y divide-gray-800">
+
+              <div class="p-5">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Business Challenge</p>
+                <ul class="space-y-2">
+                  <template x-for="b in (Array.isArray(uc.business_challenge) ? uc.business_challenge : [uc.business_challenge])" :key="b">
+                    <li class="text-gray-300 text-sm flex gap-2"><span class="text-blue-400 flex-shrink-0">▸</span><span x-text="b"></span></li>
+                  </template>
+                </ul>
+              </div>
+
+              <div class="p-5">
+                <p class="text-xs font-bold uppercase tracking-widest mb-3 sn-green">ServiceNow Solution</p>
+                <ul class="space-y-2">
+                  <template x-for="b in (Array.isArray(uc.servicenow_solution) ? uc.servicenow_solution : [uc.servicenow_solution])" :key="b">
+                    <li class="text-gray-300 text-sm flex gap-2"><span class="sn-green flex-shrink-0">▸</span><span x-text="b"></span></li>
+                  </template>
+                </ul>
+              </div>
+
+              <div class="p-5">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Competitors / Current Landscape</p>
+                <ul class="space-y-2">
+                  <template x-for="b in (Array.isArray(uc.competitor_context) ? uc.competitor_context : [uc.competitor_context])" :key="b">
+                    <li class="text-gray-300 text-sm flex gap-2"><span class="text-gray-500 flex-shrink-0">▸</span><span x-text="b"></span></li>
+                  </template>
+                </ul>
+              </div>
+
+              <div class="p-5 bg-gray-950 rounded-b-2xl">
+                <p class="text-xs font-bold text-green-400 uppercase tracking-widest mb-3">Business Value</p>
+                <ul class="space-y-2">
+                  <template x-for="b in (Array.isArray(uc.business_value) ? uc.business_value : [uc.business_value])" :key="b">
+                    <li class="text-gray-200 text-sm font-medium flex gap-2"><span class="text-green-400 flex-shrink-0">▸</span><span x-text="b"></span></li>
+                  </template>
+                </ul>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </template>
+    </div>
+
+    <!-- Bottom download CTA -->
+    <div class="mt-10 text-center fade-in-up">
+      <p class="text-gray-500 text-sm mb-4">Ready to take this to your prospect?</p>
+      <button
+        @click="download()"
+        class="inline-flex items-center gap-2 bg-sn-green text-black font-bold px-8 py-4 rounded-xl hover:opacity-90 transition text-base"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        Download PowerPoint Deck
+      </button>
+    </div>
+
+  </section>
+
+  <!-- ── Footer ────────────────────────────────────────────────────────── -->
+  <footer class="border-t border-gray-900 text-center py-6 text-xs text-gray-700">
+    The Agentic Revolution &mdash; ServiceNow Sales Intelligence &mdash; Powered by Claude & Tavily
+  </footer>
+
+<script>
+function app() {
+  return {
+    company: '',
+    loading: false,
+    result: null,
+    sessionId: null,
+    error: null,
+    expandedCards: [],
+    currentStep: 0,
+    steps: [
+      'Searching press releases and news...',
+      'Analyzing annual reports and 10-K filings...',
+      'Reviewing earnings calls and analyst coverage...',
+      'Mapping competitive landscape...',
+      'Generating ServiceNow use cases with AI...',
+      'Building PowerPoint presentation...',
+    ],
+    stepTimer: null,
+
+    async generate() {
+      if (!this.company.trim()) return;
+      this.loading = true;
+      this.result = null;
+      this.error = null;
+      this.expandedCards = [];
+      this.currentStep = 0;
+
+      // Advance steps visually during loading
+      this.stepTimer = setInterval(() => {
+        if (this.currentStep < this.steps.length - 1) {
+          this.currentStep++;
+        }
+      }, 3500);
+
+      try {
+        const res = await fetch('/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ company_name: this.company }),
+        });
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        const json = await res.json();
+        this.result = json.data;
+        this.sessionId = json.session_id;
+      } catch (e) {
+        this.error = 'Something went wrong: ' + e.message;
+      } finally {
+        clearInterval(this.stepTimer);
+        this.loading = false;
+        this.currentStep = this.steps.length;
+      }
+    },
+
+    download() {
+      if (!this.sessionId) return;
+      window.location.href = `/download/${this.sessionId}`;
+    },
+
+    toggleCard(i) {
+      const idx = this.expandedCards.indexOf(i);
+      if (idx === -1) this.expandedCards.push(i);
+      else this.expandedCards.splice(idx, 1);
+    },
+  };
+}
+</script>
+</body>
+</html>
