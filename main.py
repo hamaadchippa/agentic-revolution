@@ -18,7 +18,7 @@ templates = Jinja2Templates(directory="templates")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
-pptx_store: dict[str, str] = {}
+pptx_store = {}
 
 
 class CompanyRequest(BaseModel):
